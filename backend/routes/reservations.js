@@ -5,7 +5,7 @@ import { authenticate } from "../middleware/auth.js";
 
 const router = express.Router();
 
-
+// ── Create a reservation (guest side) ─────────────────────────────
 router.post("/", authenticate, async (req, res) => {
   try {
     const { listingId, startDate, endDate, guests, totalPrice } = req.body;
@@ -35,9 +35,7 @@ router.post("/", authenticate, async (req, res) => {
     const conflict = await Reservation.findOne({
       listingId,
       status: { $ne: "cancelled" },
-      $or: [
-        { startDate: { $lt: end }, endDate: { $gt: start } },
-      ],
+      $or: [{ startDate: { $lt: end }, endDate: { $gt: start } }],
     });
 
     if (conflict) {
@@ -63,7 +61,7 @@ router.post("/", authenticate, async (req, res) => {
   }
 });
 
-
+// ── Guest: my own reservations ────────────────────────────────────
 router.get("/my-reservations", authenticate, async (req, res) => {
   try {
     const reservations = await Reservation.find({ guestId: req.user.id })
@@ -77,12 +75,41 @@ router.get("/my-reservations", authenticate, async (req, res) => {
   }
 });
 
+// ── Host: reservations on listings I own ──────────────────────────
+// NOTE: must be declared BEFORE any "/:id" route below.
+router.get("/host", authenticate, async (req, res) => {
+  try {
+    if (req.user.role !== "host" && req.user.role !== "admin") {
+      return res
+        .status(403)
+        .json({ error: "Only hosts can view host reservations" });
+    }
 
+    // 1. Get every listing this host owns
+    const listings = await Listing.find({ host: req.user._id }).select("_id");
+    const listingIds = listings.map((l) => l._id);
+
+    // 2. Get every reservation on those listings
+    const reservations = await Reservation.find({
+      listingId: { $in: listingIds },
+    })
+      .populate("listingId", "title address images price")
+      .populate("guestId", "username email profile")
+      .sort({ createdAt: -1 });
+
+    res.json(reservations);
+  } catch (error) {
+    console.error("Fetch host reservations error:", error);
+    res.status(500).json({ error: "Failed to load host reservations" });
+  }
+});
+
+// ── Delete reservation (guest who owns it) ────────────────────────
 router.delete("/:id", authenticate, async (req, res) => {
   try {
     const reservation = await Reservation.findOneAndDelete({
       _id: req.params.id,
-      guestId: req.user.id,            // only the owner can delete
+      guestId: req.user.id,
     });
 
     if (!reservation) {
@@ -95,7 +122,5 @@ router.delete("/:id", authenticate, async (req, res) => {
     res.status(500).json({ error: "Failed to delete reservation" });
   }
 });
-
-
 
 export default router;

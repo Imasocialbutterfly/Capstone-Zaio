@@ -14,12 +14,6 @@ import {
   SidebarMenuItem,
   ContentArea,
   SectionTitle,
-  ReservationsTable,
-  TableHeader,
-  TableRow,
-  TableHeaderCell,
-  TableCell,
-  DeleteButton,
   CreateListingForm,
   FormGroup,
   FormLabel,
@@ -41,28 +35,31 @@ import {
   LoadingSpinner
 } from './HostDashboard.styled';
 
-import { 
-  Crown, 
-  Home, 
-  Calendar, 
-  DollarSign, 
-  LogOut, 
-  User, 
-  HelpCircle, 
-  Settings, 
-  Image as ImageIcon, 
-  X, 
+import {
+  Crown,
+  Home,
+  Calendar,
+  DollarSign,
+  LogOut,
+  User,
+  HelpCircle,
+  Settings,
+  Image as ImageIcon,
+  X,
   CheckCircle,
   PartyPopper,
   Sparkles,
   Home as HomeIcon,
   MapPin,
-  Star
+  Star,
+  BedDouble,
+  Bath,
+  Users
 } from 'lucide-react';
 
 const HostDashboard = () => {
   const navigate = useNavigate();
-  const [activeSection, setActiveSection] = useState('reservations');
+  const [activeSection, setActiveSection] = useState('listings');
   const [currentUser, setCurrentUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showProfileDropdown, setShowProfileDropdown] = useState(false);
@@ -70,7 +67,7 @@ const HostDashboard = () => {
   const [authMode, setAuthMode] = useState('login');
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  
+
   const dropdownRef = useRef(null);
   const [newListingData, setNewListingData] = useState(null);
 
@@ -104,11 +101,11 @@ const HostDashboard = () => {
     if (savedUser) {
       const user = JSON.parse(savedUser);
       setCurrentUser(user);
-      
+
       if (user.role !== 'host') {
         navigate('/');
       }
-      
+
       fetchHostListings();
     } else {
       setAuthMode('login');
@@ -136,12 +133,12 @@ const HostDashboard = () => {
           'Authorization': `Bearer ${token}`
         }
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         const user = JSON.parse(localStorage.getItem('user'));
-         const listingsData = data.listings || data;
-        const hostListings = listingsData.filter(listing => 
+        const listingsData = data.listings || data;
+        const hostListings = listingsData.filter(listing =>
           listing.host === user._id || listing.host?._id === user._id
         );
         setListings(hostListings);
@@ -156,7 +153,7 @@ const HostDashboard = () => {
   const handleImageUpload = async (e) => {
     const files = Array.from(e.target.files);
     setIsUploading(true);
-    
+
     try {
       const imagePromises = files.map(file => {
         return new Promise((resolve) => {
@@ -173,11 +170,11 @@ const HostDashboard = () => {
           reader.readAsDataURL(file);
         });
       });
-      
+
       const newImages = await Promise.all(imagePromises);
       setUploadedImages([...uploadedImages, ...newImages]);
       setImageFiles([...imageFiles, ...files]);
-      
+
     } catch (error) {
       console.error('Error processing images:', error);
       alert('Error processing images');
@@ -221,11 +218,11 @@ const HostDashboard = () => {
       localStorage.setItem('user', JSON.stringify(data.user));
       localStorage.setItem('token', data.token);
       setCurrentUser(data.user);
-      
+
       if (data.user.role !== 'host') {
         navigate('/');
       }
-      
+
       setShowAuthModal(false);
     } catch (error) {
       console.error('Auth error:', error);
@@ -241,100 +238,100 @@ const HostDashboard = () => {
   };
 
   const handleCreateListing = async (e) => {
-  e.preventDefault();
-  
-  if (!newListing.title || !newListing.description || !newListing.price || !newListing.address.street || 
-      !newListing.address.city || !newListing.address.country) {
-    alert('Please fill in all required fields');
-    return;
-  }
+    e.preventDefault();
 
-  if (uploadedImages.length === 0) {
-    alert('Please upload at least one image');
-    return;
-  }
-
-  try {
-    const imageUrls = uploadedImages.map(img => ({
-      url: img.preview,
-      caption: img.name
-    }));
-    
-    const token = localStorage.getItem('token');
-    const user = JSON.parse(localStorage.getItem('user'));
-    
-    console.log('Token exists:', !!token);
-    console.log('User ID:', user?._id);
-    
-    const listingData = {
-      ...newListing,
-      images: imageUrls,
-      price: parseFloat(newListing.price),
-      bedrooms: parseInt(newListing.bedrooms),
-      bathrooms: parseInt(newListing.bathrooms),
-      maxGuests: parseInt(newListing.maxGuests),
-      host: user._id 
-    };
-    
-    console.log('Submitting listing data:', listingData);
-    
-    const response = await fetch('http://localhost:4000/api/listings/create', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(listingData)
-    });
-
-    const responseText = await response.text();
-    console.log('Response status:', response.status);
-    console.log('Response text:', responseText);
-    
-    if (response.ok) {
-      const createdListing = JSON.parse(responseText);
-      console.log('Created listing:', createdListing);
-      setListings([...listings, createdListing]);
-      
-      setNewListingData(createdListing);
-      
-      setShowSuccessModal(true);
-      
-      setNewListing({
-        title: '',
-        description: '',
-        address: {
-          street: '',
-          city: '',
-          state: '',
-          zipCode: '',
-          country: ''
-        },
-        price: '',
-        propertyType: 'apartment',
-        bedrooms: 1,
-        bathrooms: 1,
-        maxGuests: 1,
-        amenities: [],
-        images: [],
-        rules: []
-      });
-      setUploadedImages([]);
-      setImageFiles([]);
-      
-    } else {
-      try {
-        const errorData = JSON.parse(responseText);
-        alert(errorData.error || 'Failed to create listing');
-      } catch {
-        alert('Server error: ' + responseText.substring(0, 100));
-      }
+    if (!newListing.title || !newListing.description || !newListing.price || !newListing.address.street ||
+        !newListing.address.city || !newListing.address.country) {
+      alert('Please fill in all required fields');
+      return;
     }
-  } catch (error) {
-    console.error('Network error creating listing:', error);
-    alert('Network error: ' + error.message);
-  }
-};
+
+    if (uploadedImages.length === 0) {
+      alert('Please upload at least one image');
+      return;
+    }
+
+    try {
+      const imageUrls = uploadedImages.map(img => ({
+        url: img.preview,
+        caption: img.name
+      }));
+
+      const token = localStorage.getItem('token');
+      const user = JSON.parse(localStorage.getItem('user'));
+
+      console.log('Token exists:', !!token);
+      console.log('User ID:', user?._id);
+
+      const listingData = {
+        ...newListing,
+        images: imageUrls,
+        price: parseFloat(newListing.price),
+        bedrooms: parseInt(newListing.bedrooms),
+        bathrooms: parseInt(newListing.bathrooms),
+        maxGuests: parseInt(newListing.maxGuests),
+        host: user._id
+      };
+
+      console.log('Submitting listing data:', listingData);
+
+      const response = await fetch('http://localhost:4000/api/listings/create', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(listingData)
+      });
+
+      const responseText = await response.text();
+      console.log('Response status:', response.status);
+      console.log('Response text:', responseText);
+
+      if (response.ok) {
+        const createdListing = JSON.parse(responseText);
+        console.log('Created listing:', createdListing);
+        setListings([...listings, createdListing]);
+
+        setNewListingData(createdListing);
+
+        setShowSuccessModal(true);
+
+        setNewListing({
+          title: '',
+          description: '',
+          address: {
+            street: '',
+            city: '',
+            state: '',
+            zipCode: '',
+            country: ''
+          },
+          price: '',
+          propertyType: 'apartment',
+          bedrooms: 1,
+          bathrooms: 1,
+          maxGuests: 1,
+          amenities: [],
+          images: [],
+          rules: []
+        });
+        setUploadedImages([]);
+        setImageFiles([]);
+
+      } else {
+        try {
+          const errorData = JSON.parse(responseText);
+          alert(errorData.error || 'Failed to create listing');
+        } catch {
+          alert('Server error: ' + responseText.substring(0, 100));
+        }
+      }
+    } catch (error) {
+      console.error('Network error creating listing:', error);
+      alert('Network error: ' + error.message);
+    }
+  };
 
   const handleDeleteReservation = (index) => {
     const newReservations = [...reservations];
@@ -402,7 +399,7 @@ const HostDashboard = () => {
           }}>
             <PartyPopper size={50} color="#FF385C" fill="#FF385C" />
           </div>
-          
+
           <div style={{
             width: '70px',
             height: '70px',
@@ -416,7 +413,7 @@ const HostDashboard = () => {
           }}>
             <CheckCircle size={36} color="white" />
           </div>
-          
+
           <h2 style={{
             margin: '0 0 0.75rem 0',
             color: '#333',
@@ -425,7 +422,7 @@ const HostDashboard = () => {
           }}>
             Listing Created Successfully! 🎉
           </h2>
-          
+
           <div style={{
             display: 'flex',
             alignItems: 'center',
@@ -438,8 +435,8 @@ const HostDashboard = () => {
             <span>Your property is now live!</span>
             <Sparkles size={16} color="#FFD700" fill="#FFD700" />
           </div>
-          
-          
+
+
           {newListingData && (
             <div style={{
               backgroundColor: '#F8FAFC',
@@ -455,17 +452,17 @@ const HostDashboard = () => {
                   {newListingData.title}
                 </h3>
               </div>
-              
+
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.5rem' }}>
                 <MapPin size={14} color="#666" />
                 <span style={{ color: '#666', fontSize: '0.85rem' }}>
                   {newListingData.address.city}, {newListingData.address.country}
                 </span>
               </div>
-              
-              <div style={{ 
-                display: 'flex', 
-                alignItems: 'center', 
+
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
                 justifyContent: 'space-between',
                 marginTop: '0.75rem',
                 paddingTop: '0.75rem',
@@ -480,10 +477,10 @@ const HostDashboard = () => {
                     {newListingData.bedrooms} bed • {newListingData.bathrooms} bath
                   </div>
                 </div>
-                
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
+
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'center',
                   gap: '4px',
                   backgroundColor: '#F0FDF4',
                   padding: '4px 10px',
@@ -498,7 +495,7 @@ const HostDashboard = () => {
               </div>
             </div>
           )}
-          
+
           <p style={{
             color: '#666',
             lineHeight: '1.5',
@@ -507,7 +504,7 @@ const HostDashboard = () => {
           }}>
             Your listing is now visible to guests. You can manage it from the "View Listings" section.
           </p>
-          
+
           <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
             <button
               onClick={() => {
@@ -526,17 +523,13 @@ const HostDashboard = () => {
                 transition: 'all 0.2s',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
-                '&:hover': {
-                  backgroundColor: '#E31C5F',
-                  transform: 'translateY(-2px)'
-                }
+                gap: '8px'
               }}
             >
               <Home size={16} />
               View All Listings
             </button>
-            
+
             <button
               onClick={() => setShowSuccessModal(false)}
               style={{
@@ -548,16 +541,13 @@ const HostDashboard = () => {
                 cursor: 'pointer',
                 fontWeight: '600',
                 fontSize: '0.95rem',
-                transition: 'all 0.2s',
-                '&:hover': {
-                  backgroundColor: '#f7f7f7'
-                }
+                transition: 'all 0.2s'
               }}
             >
               Close
             </button>
           </div>
-          
+
           <div style={{
             marginTop: '1rem',
             fontSize: '0.75rem',
@@ -576,45 +566,6 @@ const HostDashboard = () => {
 
   const renderContent = () => {
     switch (activeSection) {
-      case 'reservations':
-        return (
-          <>
-            <SectionTitle>My Reservations</SectionTitle>
-            {reservations.length === 0 ? (
-              <NoDataMessage>
-                <p>No reservations yet. Bookings will appear here.</p>
-              </NoDataMessage>
-            ) : (
-              <ReservationsTable>
-                <TableHeader>
-                  <tr>
-                    <TableHeaderCell>Booked by</TableHeaderCell>
-                    <TableHeaderCell>Property name</TableHeaderCell>
-                    <TableHeaderCell>Check-in Date</TableHeaderCell>
-                    <TableHeaderCell>Check-out Date</TableHeaderCell>
-                    <TableHeaderCell>Actions</TableHeaderCell>
-                  </tr>
-                </TableHeader>
-                <tbody>
-                  {reservations.map((reservation, index) => (
-                    <TableRow key={index}>
-                      <TableCell>{reservation.bookedBy}</TableCell>
-                      <TableCell>{reservation.propertyName}</TableCell>
-                      <TableCell>{reservation.checkIn}</TableCell>
-                      <TableCell>{reservation.checkOut}</TableCell>
-                      <TableCell>
-                        <DeleteButton onClick={() => handleDeleteReservation(index)}>
-                          Delete
-                        </DeleteButton>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </tbody>
-              </ReservationsTable>
-            )}
-          </>
-        );
-
       case 'listings':
         return (
           <>
@@ -644,37 +595,47 @@ const HostDashboard = () => {
                 {listings.map((listing) => (
                   <ListingCard key={listing._id}>
                     {listing.images && listing.images[0] ? (
-                      <ListingImage 
-                        src={listing.images[0].url} 
+                      <ListingImage
+                        src={listing.images[0].url}
                         alt={listing.title}
                         onError={(e) => {
                           e.target.src = 'https://via.placeholder.com/300x200?text=No+Image';
                         }}
                       />
                     ) : (
-                      <ListingImage 
-                        src="https://via.placeholder.com/300x200?text=No+Image" 
+                      <ListingImage
+                        src="https://via.placeholder.com/300x200?text=No+Image"
                         alt="No image available"
                       />
                     )}
                     <ListingContent>
                       <ListingTitle>{listing.title}</ListingTitle>
                       <ListingDescription>
-                        {listing.description && listing.description.length > 100 
+                        {listing.description && listing.description.length > 100
                           ? `${listing.description.substring(0, 100)}...`
                           : listing.description || 'No description'}
                       </ListingDescription>
                       <ListingPrice>R{listing.price || '0'} / night</ListingPrice>
-                      <div style={{ 
-                        fontSize: '0.875rem', 
-                        color: '#666', 
+                      <div style={{
+                        fontSize: '0.875rem',
+                        color: '#666',
                         marginBottom: '1rem',
                         display: 'flex',
-                        gap: '1rem'
+                        gap: '1rem',
+                        alignItems: 'center'
                       }}>
-                        <span>🛏️ {listing.bedrooms || 0} bed{listing.bedrooms !== 1 ? 's' : ''}</span>
-                        <span>🚿 {listing.bathrooms || 0} bath{listing.bathrooms !== 1 ? 's' : ''}</span>
-                        <span>👥 {listing.maxGuests || 1} guest{listing.maxGuests !== 1 ? 's' : ''}</span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <BedDouble size={16} />
+                          {listing.bedrooms || 0} bed{listing.bedrooms !== 1 ? 's' : ''}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Bath size={16} />
+                          {listing.bathrooms || 0} bath{listing.bathrooms !== 1 ? 's' : ''}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Users size={16} />
+                          {listing.maxGuests || 1} guest{listing.maxGuests !== 1 ? 's' : ''}
+                        </span>
                       </div>
                       <ListingActions>
                         <ActionButton onClick={() => {
@@ -723,10 +684,10 @@ const HostDashboard = () => {
 
               <FormGroup>
                 <FormLabel>Images * (At least 1 required)</FormLabel>
-                <div style={{ 
-                  display: 'flex', 
-                  flexWrap: 'wrap', 
-                  gap: '10px', 
+                <div style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: '10px',
                   marginBottom: '1rem',
                   minHeight: '120px',
                   border: uploadedImages.length === 0 ? '2px dashed #ddd' : 'none',
@@ -743,13 +704,13 @@ const HostDashboard = () => {
                     </div>
                   ) : (
                     uploadedImages.map((image, index) => (
-                      <div key={index} style={{ 
+                      <div key={index} style={{
                         position: 'relative',
                         width: '120px',
                         height: '120px'
                       }}>
-                        <img 
-                          src={image.preview} 
+                        <img
+                          src={image.preview}
                           alt={`Preview ${index + 1}`}
                           style={{
                             width: '100%',
@@ -996,9 +957,9 @@ const HostDashboard = () => {
                 />
               </FormGroup>
 
-              <div style={{ 
-                display: 'flex', 
-                gap: '1rem', 
+              <div style={{
+                display: 'flex',
+                gap: '1rem',
                 marginTop: '2rem',
                 justifyContent: 'flex-end'
               }}>
@@ -1013,10 +974,7 @@ const HostDashboard = () => {
                     borderRadius: '8px',
                     cursor: 'pointer',
                     fontWeight: '500',
-                    transition: 'all 0.2s',
-                    '&:hover': {
-                      backgroundColor: '#f7f7f7'
-                    }
+                    transition: 'all 0.2s'
                   }}
                 >
                   Cancel
@@ -1042,36 +1000,36 @@ const HostDashboard = () => {
             from { opacity: 0; }
             to { opacity: 1; }
           }
-          
+
           @keyframes slideUp {
-            from { 
+            from {
               opacity: 0;
               transform: translate(-50%, -40%);
             }
-            to { 
+            to {
               opacity: 1;
               transform: translate(-50%, -50%);
             }
           }
-          
+
           @keyframes confetti {
             0% { transform: translateY(0) rotate(0deg); }
             100% { transform: translateY(100px) rotate(360deg); }
           }
         `}
       </style>
-      
+
       <Header>
-        <Logo 
+        <Logo
           src={airbnbLogo}
           onClick={() => navigate('/')}
           alt="Airbnb Logo"
           style={{ width: '100px', height: 'auto'}}
         />
-        
+
         <WelcomeSection style={{ position: 'relative' }} ref={dropdownRef}>
           <WelcomeText>Welcome, {currentUser?.username}</WelcomeText>
-          
+
           <button
             onClick={() => setShowProfileDropdown(!showProfileDropdown)}
             style={{
@@ -1095,7 +1053,7 @@ const HostDashboard = () => {
           >
             <User size={20} />
           </button>
-          
+
           {showProfileDropdown && (
             <div
               style={{
@@ -1134,7 +1092,7 @@ const HostDashboard = () => {
                   </span>
                 </div>
               </div>
-              
+
               <div
                 style={{
                   padding: '8px 0'
@@ -1142,8 +1100,8 @@ const HostDashboard = () => {
               >
                 <button
                   onClick={() => {
-                    setActiveSection('reservations');
                     setShowProfileDropdown(false);
+                    navigate('/host-reservations');
                   }}
                   style={{
                     width: '100%',
@@ -1168,7 +1126,7 @@ const HostDashboard = () => {
                   <Home size={16} />
                   View Reservations
                 </button>
-                
+
                 <button
                   onClick={() => {
                     setActiveSection('listings');
@@ -1197,7 +1155,7 @@ const HostDashboard = () => {
                   <Settings size={16} />
                   Manage Listings
                 </button>
-                
+
                 <button
                   onClick={() => {
                     setShowProfileDropdown(false);
@@ -1225,7 +1183,7 @@ const HostDashboard = () => {
                   <Calendar size={16} />
                   Host Calendar
                 </button>
-                
+
                 <button
                   onClick={() => {
                     setShowProfileDropdown(false);
@@ -1254,7 +1212,7 @@ const HostDashboard = () => {
                   Earnings Dashboard
                 </button>
               </div>
-              
+
               <div
                 style={{
                   padding: '8px 0',
@@ -1290,7 +1248,7 @@ const HostDashboard = () => {
                   Help Center
                 </button>
               </div>
-              
+
               <div
                 style={{
                   padding: '8px 0'
@@ -1331,19 +1289,19 @@ const HostDashboard = () => {
       <MainContent>
         <Sidebar>
           <SidebarMenu>
-            <SidebarMenuItem 
-              active={activeSection === 'reservations'}
-              onClick={() => setActiveSection('reservations')}
+            <SidebarMenuItem
+              active={false}
+              onClick={() => navigate('/host-reservations')}
             >
               View Reservations
             </SidebarMenuItem>
-            <SidebarMenuItem 
+            <SidebarMenuItem
               active={activeSection === 'listings'}
               onClick={() => setActiveSection('listings')}
             >
               View Listings
             </SidebarMenuItem>
-            <SidebarMenuItem 
+            <SidebarMenuItem
               active={activeSection === 'create'}
               onClick={() => setActiveSection('create')}
             >

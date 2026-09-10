@@ -7,7 +7,8 @@ import HostDashboard from "./pages/admin/dashboard/HostDashboard";
 import EditListing from "./pages/admin/EditListing";
 import LocationsPage from "./pages/admin/LocationsPage";
 import ReservationPage from "./pages/admin/ReservationPage";
-import MyReservationsPage from './pages/admin/MyReservationsPage';
+import MyReservationsPage from "./pages/admin/MyReservationsPage";
+import HostReservationsPage from "./pages/admin/HostReservationsPage";
 
 const App = () => {
   return (
@@ -17,6 +18,7 @@ const App = () => {
           <Route path="/login" />
           <Route path="/" element={<Dashboard />} />
           <Route path="/manage-listings" element={<HostDashboard />} />
+          <Route path="/host-reservations" element={<HostReservationsPage />} />
           <Route path="/edit-listing/:id" element={<EditListing />} />
           <Route path="/locations" element={<LocationsPage />} />
           <Route path="/listing/:id" element={<ReservationPage />} />
