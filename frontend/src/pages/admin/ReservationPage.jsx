@@ -33,8 +33,6 @@ import {
   FileText,
   CheckCircle2,
   CalendarCheck,
-  Settings,
-  LogOut,
 } from "lucide-react";
 
 const ReservationPage = () => {
@@ -67,8 +65,6 @@ const ReservationPage = () => {
   const [checkOut, setCheckOut] = useState(
     format(addDays(new Date(), 3), "yyyy-MM-dd"),
   );
-  const [calendarStart, setCalendarStart] = useState(checkIn);
-  const [calendarEnd, setCalendarEnd] = useState(checkOut);
 
   const [guests, setGuests] = useState({
     adults: 1,
@@ -124,18 +120,6 @@ const ReservationPage = () => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const selectThreeNightRange = (startDate) => {
-    const startIndex = availableDates.findIndex((d) => d === startDate);
-    if (startIndex === -1) return;
-    const start = availableDates[startIndex];
-    const end = availableDates[startIndex + 3];
-    if (!end) return;
-    setCheckIn(start);
-    setCheckOut(end);
-    setCalendarStart(start);
-    setCalendarEnd(end);
-  };
 
   const handleGuestChange = (type, operation) => {
     setGuests((prev) => {

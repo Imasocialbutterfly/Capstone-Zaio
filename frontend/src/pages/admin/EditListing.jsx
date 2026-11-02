@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import airbnbLogo from "../../assets/airbnb-logo.png";
 import { Image as ImageIcon, X, ArrowLeft } from "lucide-react";
 import {
   Container,
@@ -46,7 +45,6 @@ const EditListing = () => {
   });
 
   const [uploadedImages, setUploadedImages] = useState([]);
-  const [imageFiles, setImageFiles] = useState([]);
   const [existingImages, setExistingImages] = useState([]);
 
   useEffect(() => {

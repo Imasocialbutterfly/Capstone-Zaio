@@ -78,56 +78,6 @@ export const SectionTitle = styled.h1`
   color: #333;
 `;
 
-export const ReservationsTable = styled.table`
-  width: 100%;
-  background-color: white;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-`;
-
-export const TableHeader = styled.thead`
-  background-color: #f7f7f7;
-`;
-
-export const TableRow = styled.tr`
-  &:nth-child(even) {
-    background-color: #fafafa;
-  }
-
-  &:hover {
-    background-color: #f5f5f5;
-  }
-`;
-
-export const TableHeaderCell = styled.th`
-  padding: 1rem;
-  text-align: left;
-  font-weight: 600;
-  color: #333;
-  border-bottom: 1px solid #e0e0e0;
-`;
-
-export const TableCell = styled.td`
-  padding: 1rem;
-  border-bottom: 1px solid #e0e0e0;
-  color: #333;
-`;
-
-export const DeleteButton = styled.button`
-  background-color: #FF385C;
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.875rem;
-
-  &:hover {
-    background-color: #e31c5f;
-  }
-`;
-
 export const CreateListingForm = styled.form`
   background-color: white;
   padding: 2rem;

@@ -1,17 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import api from "../../utils/axiosInstance";
-import {
-  Trash2,
-  Menu,
-  User,
-  MessageCircle,
-  CalendarCheck,
-  Heart,
-  Home,
-  Settings,
-  FileText,
-  LogOut,
-} from "lucide-react";
+import { Menu, User} from "lucide-react";
 import { format } from "date-fns";
 import { Link, useNavigate } from "react-router-dom";
 import airbnbLogo from "../../assets/airbnb-logo.png";

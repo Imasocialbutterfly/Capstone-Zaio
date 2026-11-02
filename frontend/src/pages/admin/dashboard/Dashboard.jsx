@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { addDays } from "date-fns";
+import { addDays, format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import Card from "../../../components/dashboard/Card";
 import { experienceData, inspirationData } from "../../../utils/images";
@@ -136,16 +136,34 @@ const Dashboard = () => {
     setShowDropdown(false);
   };
 
-  const handleLocationSelect = (location) => {
-    if (location === "All") {
-      navigate("/locations");
-      setShowLocationDropdown(false);
-      return;
-    } else {
-      setSelectedLocation(location);
-      setShowLocationDropdown(false);
-    }
-  };
+  const buildSearchParams = () => {
+    const params = new URLSearchParams();
+  if (selectedLocation && selectedLocation !== "All") {
+    params.set("city", selectedLocation);
+  }
+  if (checkInDate)  params.set("checkIn",  format(checkInDate,  "yyyy-MM-dd"));
+  if (checkOutDate) params.set("checkOut", format(checkOutDate, "yyyy-MM-dd"));
+  if (guests.adults   > 0) params.set("adults",   String(guests.adults));
+  if (guests.children > 0) params.set("children", String(guests.children));
+  return params;
+};
+
+const handleSearch = () => {
+  const qs = buildSearchParams().toString();
+  navigate(qs ? `/locations?${qs}` : "/locations");
+};
+
+const handleLocationSelect = (location) => {
+  if (location === "All") {
+    setSelectedLocation("");
+    setShowLocationDropdown(false);
+    const qs = buildSearchParams().toString();
+    navigate(qs ? `/locations?${qs}` : "/locations");
+  } else {
+    setSelectedLocation(location);
+    setShowLocationDropdown(false);
+  }
+};
 
   const handleLocationClick = () => {
     setShowLocationDropdown(true);
@@ -482,7 +500,7 @@ const Dashboard = () => {
                   readOnly
                 />
               </S.SearchField>
-              <S.SearchButton>
+              <S.SearchButton onClick={handleSearch}>
                 <Search size={20} color="white" />
               </S.SearchButton>
             </S.SearchBar>

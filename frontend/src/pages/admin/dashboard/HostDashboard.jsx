@@ -71,7 +71,6 @@ const HostDashboard = () => {
   const dropdownRef = useRef(null);
   const [newListingData, setNewListingData] = useState(null);
 
-  const [reservations, setReservations] = useState([]);
   const [listings, setListings] = useState([]);
   const [newListing, setNewListing] = useState({
     title: '',
@@ -94,7 +93,6 @@ const HostDashboard = () => {
   });
 
   const [uploadedImages, setUploadedImages] = useState([]);
-  const [imageFiles, setImageFiles] = useState([]);
 
   useEffect(() => {
     const savedUser = localStorage.getItem('user');
@@ -193,12 +191,6 @@ const HostDashboard = () => {
     setImageFiles(newFiles);
   };
 
-  const uploadImagesToServer = async () => {
-    return uploadedImages.map(img => ({
-      url: img.preview,
-      caption: img.name
-    }));
-  };
 
   const handleAuthSubmit = async (credentials) => {
     try {
@@ -333,11 +325,6 @@ const HostDashboard = () => {
     }
   };
 
-  const handleDeleteReservation = (index) => {
-    const newReservations = [...reservations];
-    newReservations.splice(index, 1);
-    setReservations(newReservations);
-  };
 
   const handleDeleteListing = async (listingId) => {
     if (window.confirm('Are you sure you want to delete this listing?')) {

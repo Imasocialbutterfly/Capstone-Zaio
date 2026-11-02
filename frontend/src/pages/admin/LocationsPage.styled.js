@@ -291,50 +291,11 @@ export const BookButton = styled.button`
   }
 `;
 
-export const LoadMoreButton = styled.button`
-  display: block;
-  margin: 0 auto 3rem;
-  padding: 0.75rem 2rem;
-  background: white;
-  border: 1px solid #222;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  
-  &:hover {
-    background: #f7f7f7;
-  }
-`;
-
-export const LoadingContainer = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 400px;
-  font-size: 1.2rem;
-  color: #717171;
-`;
-
 export const ErrorMessage = styled.div`
   text-align: center;
   padding: 3rem;
   color: #FF385C;
   font-size: 1.1rem;
-`;
-
-export const EmptyState = styled.div`
-  text-align: center;
-  padding: 4rem;
-  
-  h3 {
-    font-size: 1.5rem;
-    margin-bottom: 1rem;
-  }
-  
-  p {
-    color: #717171;
-    margin-bottom: 2rem;
-  }
 `;
 
 export const StyledSearchBar = styled.div`
@@ -366,5 +327,62 @@ export const LoadingSpinner = styled.div`
   @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+  }
+`;
+
+export const NoResults = styled.div`
+  text-align: center;
+  padding: 4rem 2rem 5rem;
+  max-width: 640px;
+  margin: 0 auto;
+`;
+
+export const NoResultsIcon = styled.div`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #f7f7f7;
+  color: #717171;
+  margin-bottom: 1.5rem;
+`;
+
+export const NoResultsTitle = styled.h2`
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #222;
+  margin: 0 0 0.5rem;
+  line-height: 1.3;
+`;
+
+export const NoResultsSubtitle = styled.p`
+  font-size: 1rem;
+  color: #717171;
+  margin: 0 0 2rem;
+  line-height: 1.5;
+`;
+
+export const NoResultsActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+`;
+
+export const FilterChip = styled.button`
+  padding: 0.6rem 1.1rem;
+  border: 1px solid #222;
+  border-radius: 999px;
+  background: ${(p) => (p.$primary ? "#222" : "white")};
+  color: ${(p) => (p.$primary ? "white" : "#222")};
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: ${(p) => (p.$primary ? "#000" : "#f7f7f7")};
   }
 `;

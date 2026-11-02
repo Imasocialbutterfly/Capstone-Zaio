@@ -67,37 +67,94 @@ export const createListing = async (req, res) => {
 
 export const getListings = async (req, res) => {
     try {
-        const { page = 1, limit = 10, city, country, minPrice, maxPrice, propertyType } = req.query;
+        const {
+            page = 1,
+            limit = 24,
+            city,
+            country,
+            minPrice,
+            maxPrice,
+            propertyType,
+            bedrooms,
+            bedroomsMin,
+            checkIn,
+            checkOut,
+            adults,
+            children,
+            q,
+        } = req.query;
 
         const filter = {};
-        if (city) filter['address.city'] = new RegExp(city, 'i');
+
+        if (q && q.trim()) {
+            const rx = new RegExp(q.trim(), 'i');
+            filter.$or = [
+                { title: rx },
+                { description: rx },
+                { 'address.city': rx },
+                { 'address.country': rx },
+            ];
+        }
+
+        if (city)    filter['address.city']    = new RegExp(city, 'i');
         if (country) filter['address.country'] = new RegExp(country, 'i');
-        if (propertyType) filter.propertyType = propertyType;
+        if (propertyType && propertyType !== 'all') filter.propertyType = propertyType;
 
         if (minPrice || maxPrice) {
             filter.price = {};
-            if (minPrice) filter.price.$gte = parseInt(minPrice);
-            if (maxPrice) filter.price.$lte = parseInt(maxPrice);
+            if (minPrice) filter.price.$gte = parseFloat(minPrice);
+            if (maxPrice) filter.price.$lte = parseFloat(maxPrice);
         }
+
+        if (bedrooms && bedrooms !== 'all') {
+            filter.bedrooms = parseInt(bedrooms);
+        } else if (bedroomsMin) {
+            filter.bedrooms = { $gte: parseInt(bedroomsMin) };
+        }
+
+        const guestTotal = (parseInt(adults) || 0) + (parseInt(children) || 0);
+        if (guestTotal > 0) {
+            filter.maxGuests = { $gte: guestTotal };
+        }
+
+        if (checkIn && checkOut) {
+            const start = new Date(checkIn);
+            const end   = new Date(checkOut);
+            if (!isNaN(start) && !isNaN(end) && start < end) {
+                const conflicts = await Reservation.find({
+                    status: { $ne: 'cancelled' },
+                    startDate: { $lt: end },
+                    endDate:   { $gt: start },
+                }).select('listingId').lean();
+
+                const busyIds = conflicts.map((c) => c.listingId);
+                if (busyIds.length) {
+                    filter._id = { $nin: busyIds };
+                }
+            }
+        }
+
+        const pageNum  = Math.max(1, parseInt(page) || 1);
+        const limitNum = Math.max(1, Math.min(50, parseInt(limit) || 24));
 
         const listings = await Listing.find(filter)
             .populate('host', 'username email')
-            .limit(limit * 1)
-            .skip((page - 1) * limit)
+            .limit(limitNum)
+            .skip((pageNum - 1) * limitNum)
             .sort({ createdAt: -1 });
 
         const total = await Listing.countDocuments(filter);
 
         res.json({
             listings,
-            totalPages: Math.ceil(total / limit),
-            currentPage: page,
-            total
+            totalPages: Math.max(1, Math.ceil(total / limitNum)),
+            currentPage: pageNum,
+            total,
         });
     } catch (error) {
         console.error('Error fetching listings:', error);
         res.status(500).json({
-            error: error.message || 'Failed to fetch listings'
+            error: error.message || 'Failed to fetch listings',
         });
     }
 };
