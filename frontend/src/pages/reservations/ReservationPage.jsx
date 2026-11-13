@@ -11,12 +11,10 @@ import {
   getDay,
 } from "date-fns";
 import * as S from "./ReservationPage.styled";
-import airbnbLogo from "../../assets/airbnb-logo.png";
+import Header from "../../components/layout/Header";
+import { useAuth } from "../../hooks/useAuth";
 import {
   Search,
-  Globe,
-  Menu,
-  User,
   Share,
   Heart,
   Star,
@@ -38,11 +36,11 @@ import {
 const ReservationPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user: currentUser, logout } = useAuth();
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [bookedDates, setBookedDates] = useState([]);
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const availableDates = useMemo(() => {
     if (!listing?.availability) return [];
@@ -105,21 +103,6 @@ const ReservationPage = () => {
     setCheckIn(firstDate);
     setCheckOut(format(addDays(new Date(firstDate), 3), "yyyy-MM-dd"));
   }, [availableDates]);
-
-  const profileMenuRef = React.useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        profileMenuRef.current &&
-        !profileMenuRef.current.contains(event.target)
-      ) {
-        setShowProfileMenu(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   const handleGuestChange = (type, operation) => {
     setGuests((prev) => {
@@ -239,16 +222,9 @@ const ReservationPage = () => {
 
   return (
     <>
-      <S.ReservationHeader>
-        <S.HeaderContainer>
-          <S.LogoWrapper>
-            <S.AirbnbLogo
-              src={airbnbLogo}
-              alt="Airbnb"
-              onClick={() => navigate("/")}
-            />
-          </S.LogoWrapper>
-
+      <Header
+        user={currentUser}
+        center={
           <S.SearchBar>
             <S.SearchText>Anywhere</S.SearchText>
             <S.Divider />
@@ -259,55 +235,12 @@ const ReservationPage = () => {
               <Search size={16} />
             </S.SearchButton>
           </S.SearchBar>
-
-          <S.HeaderRight>
-            <S.IconButton>
-              <Globe size={18} />
-            </S.IconButton>
-            <S.ProfileMenuWrapper ref={profileMenuRef}>
-              <S.ProfileButton
-                onClick={() => setShowProfileMenu(!showProfileMenu)}
-              >
-                <Menu size={18} />
-                <User size={18} />
-              </S.ProfileButton>
-
-              {showProfileMenu && (
-                <S.ProfileDropdown>
-                  <S.DropdownItem onClick={() => navigate("/messages")}>
-                    Messages
-                  </S.DropdownItem>
-                  <S.DropdownItem onClick={() => navigate("/my-reservations")}>
-                    Trips
-                  </S.DropdownItem>
-                  <S.DropdownItem onClick={() => navigate("/wishlist")}>
-                    Wishlist
-                  </S.DropdownItem>
-                  <S.DropdownDivider />
-                  <S.DropdownItem onClick={() => navigate("/become-host")}>
-                    Become a Host
-                  </S.DropdownItem>
-                  <S.DropdownItem onClick={() => navigate("/account")}>
-                    Account
-                  </S.DropdownItem>
-                  <S.DropdownItem onClick={() => navigate("/help")}>
-                    Help Center
-                  </S.DropdownItem>
-                  <S.DropdownDivider />
-                  <S.DropdownItem
-                    onClick={() => {
-                      localStorage.removeItem("token");
-                      navigate("/login");
-                    }}
-                  >
-                    Log Out
-                  </S.DropdownItem>
-                </S.ProfileDropdown>
-              )}
-            </S.ProfileMenuWrapper>
-          </S.HeaderRight>
-        </S.HeaderContainer>
-      </S.ReservationHeader>
+        }
+        onLogout={() => {
+          logout();
+          navigate("/");
+        }}
+      />
 
       <S.ListingHeader>
         <S.ListingHeaderContent>

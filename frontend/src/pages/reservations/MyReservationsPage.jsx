@@ -1,35 +1,17 @@
-import React, { useEffect, useState, useRef } from "react";
-import api from "../../utils/axiosInstance";
-import { Menu, User} from "lucide-react";
+import React, { useEffect, useState } from "react";
 import { format } from "date-fns";
 import { Link, useNavigate } from "react-router-dom";
-import airbnbLogo from "../../assets/airbnb-logo.png";
+import api from "../../utils/axiosInstance";
+import Header from "../../components/layout/Header";
+import { useAuth } from "../../hooks/useAuth";
 import * as S from "./MyReservationsPage.styled";
 
 const MyReservationsPage = () => {
   const navigate = useNavigate();
+  const { user: currentUser, logout, becomeHost } = useAuth();
+
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [currentUser, setCurrentUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
-
-  const profileMenuRef = useRef(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        profileMenuRef.current &&
-        !profileMenuRef.current.contains(event.target)
-      ) {
-        setShowProfileMenu(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
 
   useEffect(() => {
     fetchReservations();
@@ -63,33 +45,16 @@ const MyReservationsPage = () => {
 
   const handleBecomeHost = async () => {
     try {
-      const token = localStorage.getItem("token");
-
-      const response = await fetch(
-        "http://localhost:4000/api/users/become-host",
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        },
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to become host");
-      }
-
-      setCurrentUser(data.user);
-      localStorage.setItem("user", JSON.stringify(data.user));
-
+      await becomeHost();
       alert("Congratulations! You are now a host! 🎉");
-    } catch (error) {
-      console.error("Become host error:", error);
-      alert(error.message);
+    } catch (err) {
+      alert(err.message);
     }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
   };
 
   const handleCreateListingClick = () => {
@@ -102,80 +67,25 @@ const MyReservationsPage = () => {
 
   return (
     <S.Page>
-      <S.Header>
-        <S.HeaderTop>
-          <S.LogoWrapper>
-            <S.AirbnbLogo
-              src={airbnbLogo}
-              alt="Airbnb"
-              onClick={() => navigate("/")}
-            />
-          </S.LogoWrapper>
+      <Header
+        user={currentUser}
+        onLogout={handleLogout}
+        onBecomeHost={handleBecomeHost}
+      />
 
-          <S.ProfileMenuWrapper ref={profileMenuRef}>
-            <S.ProfileButton
-              onClick={() => setShowProfileMenu(!showProfileMenu)}
-            >
-              <Menu size={18} />
-              <User size={18} />
-            </S.ProfileButton>
-
-            {showProfileMenu && (
-              <S.ProfileDropdown>
-                <S.DropdownItem onClick={() => navigate("/messages")}>
-                  Messages
-                </S.DropdownItem>
-
-                <S.DropdownItem onClick={() => navigate("/wishlist")}>
-                  Wishlist
-                </S.DropdownItem>
-
-                <S.DropdownDivider />
-
-                <S.DropdownItem onClick={handleBecomeHost}>
-                  {currentUser?.role === "host"
-                    ? "You are a Host"
-                    : "Become a Host"}
-                </S.DropdownItem>
-
-                <S.DropdownItem onClick={() => navigate("/account")}>
-                  Account
-                </S.DropdownItem>
-
-                <S.DropdownItem onClick={() => navigate("/help")}>
-                  Help Center
-                </S.DropdownItem>
-
-                <S.DropdownDivider />
-
-                <S.DropdownItem
-                  onClick={() => {
-                    localStorage.removeItem("token");
-                    localStorage.removeItem("user");
-                    navigate("/login");
-                  }}
-                >
-                  Log Out
-                </S.DropdownItem>
-              </S.ProfileDropdown>
-            )}
-          </S.ProfileMenuWrapper>
-        </S.HeaderTop>
-
-        <S.Nav>
-          <Link to="/">
-            <S.NavButton>View Reservations</S.NavButton>
-          </Link>
-          <Link to="/locations">
-            <S.NavButton>View Listings</S.NavButton>
-          </Link>
-          <S.NavButton onClick={handleCreateListingClick}>
-            {currentUser?.role === "host"
-              ? "Create Listing"
-              : "Become a Host to Create Listing"}
-          </S.NavButton>
-        </S.Nav>
-      </S.Header>
+      <S.Nav>
+        <Link to="/">
+          <S.NavButton>View Reservations</S.NavButton>
+        </Link>
+        <Link to="/locations">
+          <S.NavButton>View Listings</S.NavButton>
+        </Link>
+        <S.NavButton onClick={handleCreateListingClick}>
+          {currentUser?.role === "host"
+            ? "Create Listing"
+            : "Become a Host to Create Listing"}
+        </S.NavButton>
+      </S.Nav>
 
       <S.Content>
         <S.Title>My Reservations</S.Title>
@@ -185,7 +95,6 @@ const MyReservationsPage = () => {
             <S.BecomeHostContent>
               <S.BecomeHostText>
                 <h3>Become a Host</h3>
-
                 <p>
                   Turn your extra space into extra income. Share your place,
                   welcome guests, and start earning.

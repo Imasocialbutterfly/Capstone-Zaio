@@ -45,6 +45,7 @@ const EditListing = () => {
   });
 
   const [uploadedImages, setUploadedImages] = useState([]);
+  const [imageFiles, setImageFiles] = useState([]);
   const [existingImages, setExistingImages] = useState([]);
 
   useEffect(() => {

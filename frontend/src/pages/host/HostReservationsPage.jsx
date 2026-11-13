@@ -2,11 +2,14 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CalendarCheck, DollarSign, Users } from "lucide-react";
 import api from "../../utils/axiosInstance";
-import airbnbLogo from "../../assets/airbnb-logo.png";
+import Header from "../../components/layout/Header";
+import { useAuth } from "../../hooks/useAuth";
 import * as S from "./HostReservationsPage.styled";
 
 const HostReservationsPage = () => {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -27,7 +30,6 @@ const HostReservationsPage = () => {
         setLoading(false);
       }
     };
-
     fetchReservations();
   }, []);
 
@@ -56,19 +58,19 @@ const HostReservationsPage = () => {
 
   return (
     <S.Page>
-      <S.Header>
-        <S.Logo
-          src={airbnbLogo}
-          alt="Airbnb"
-          onClick={() => navigate("/")}
-        />
-        <S.HeaderRight>
+      <Header
+        user={user}
+        onLogout={() => {
+          logout();
+          navigate("/");
+        }}
+        rightExtra={
           <S.BackButton onClick={() => navigate("/manage-listings")}>
             <ArrowLeft size={16} />
             Back to Dashboard
           </S.BackButton>
-        </S.HeaderRight>
-      </S.Header>
+        }
+      />
 
       <S.Content>
         <S.PageTitle>Reservations</S.PageTitle>
@@ -96,9 +98,7 @@ const HostReservationsPage = () => {
               <S.StatLabel>
                 <DollarSign size={14} /> Confirmed revenue
               </S.StatLabel>
-              <S.StatValue>
-                R{totalRevenue.toLocaleString("en-ZA")}
-              </S.StatValue>
+              <S.StatValue>R{totalRevenue.toLocaleString("en-ZA")}</S.StatValue>
             </S.StatCard>
           </S.StatsGrid>
         )}
@@ -167,9 +167,7 @@ const HostReservationsPage = () => {
                       <S.Td>
                         <S.GuestCell>
                           <S.GuestName>{guestName}</S.GuestName>
-                          <S.GuestEmail>
-                            {r.guestId?.email || ""}
-                          </S.GuestEmail>
+                          <S.GuestEmail>{r.guestId?.email || ""}</S.GuestEmail>
                         </S.GuestCell>
                       </S.Td>
 

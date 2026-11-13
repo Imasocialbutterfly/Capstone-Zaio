@@ -1,55 +1,46 @@
 import React, { useEffect, useRef, useState } from "react";
-import airbnbLogo from "../../../assets/airbnb-logo.png";
-import * as S from "./Dashboard.styled";
-import {
-  GlobeIcon,
-  Menu,
-  Search,
-  Crown,
-  Home,
-  Plus,
-  Minus,
-} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { addDays, format } from "date-fns";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { addDays, format } from "date-fns";
-import { useNavigate } from "react-router-dom";
-import Card from "../../../components/dashboard/Card";
-import { experienceData, inspirationData } from "../../../utils/images";
-import Experiences from "../../../components/dashboard/Experiences";
-import { ExperienceColumns } from "../../../components/dashboard/Experiences.styled";
-import GiftCards from "../../../components/dashboard/GiftCards";
-import HostingQuestions from "../../../components/dashboard/HostingQuestions";
-import FutureGetaways from "../../../components/dashboard/FutureGetaways";
-import FooterSection from "../../../components/dashboard/FooterSection";
-import AuthModal from "../../auth/AuthModal";
+import { GlobeIcon, Search, Crown, Plus, Minus } from "lucide-react";
+
+import airbnbLogo from "../../assets/airbnb-logo.png";
+import * as S from "./Dashboard.styled";
+import { experienceData, inspirationData } from "../../utils/images";
+
+import Card from "../../components/dashboard/Card";
+import Experiences from "../../components/dashboard/Experiences";
+import { ExperienceColumns } from "../../components/dashboard/Experiences.styled";
+import GiftCards from "../../components/dashboard/GiftCards";
+import HostingQuestions from "../../components/dashboard/HostingQuestions";
+import FutureGetaways from "../../components/dashboard/FutureGetaways";
+import FooterSection from "../../components/dashboard/FooterSection";
+import AuthModal from "../auth/AuthModal";
+import UserMenu from "../../components/layout/UserMenu";
+import { useAuth } from "../../hooks/useAuth";
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { user: currentUser, login, logout, becomeHost } = useAuth();
+
   const [showAuthModal, setShowAuthModal] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [authError, setAuthError] = useState("");
+
   const [showLocationDropdown, setShowLocationDropdown] = useState(false);
   const [showGuestsDropdown, setShowGuestsDropdown] = useState(false);
-  const dropdownRef = useRef(null);
-  const locationDropdownRef = useRef(null);
-  const guestsDropdownRef = useRef(null);
-  const searchFieldRef = useRef(null);
-  const guestsFieldRef = useRef(null);
-  const [authError, setAuthError] = useState("");
-  const [authMode, setAuthMode] = useState("login");
   const [selectedLocation, setSelectedLocation] = useState("");
-  const [guests, setGuests] = useState({
-    adults: 0,
-    children: 0,
-  });
-  const [currentUser, setCurrentUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
+  const [guests, setGuests] = useState({ adults: 0, children: 0 });
   const [checkInDate, setCheckInDate] = useState(null);
   const [checkOutDate, setCheckOutDate] = useState(null);
   const [showCheckInCalendar, setShowCheckInCalendar] = useState(false);
   const [showCheckOutCalendar, setShowCheckOutCalendar] = useState(false);
+
+  const locationDropdownRef = useRef(null);
+  const guestsDropdownRef = useRef(null);
+  const searchFieldRef = useRef(null);
+  const guestsFieldRef = useRef(null);
   const checkInRef = useRef(null);
   const checkOutRef = useRef(null);
 
@@ -70,100 +61,55 @@ const Dashboard = () => {
   const handleAuthSubmit = async (credentials) => {
     try {
       setAuthError("");
-      const endpoint = authMode === "login" ? "login" : "signup";
-
-      const response = await fetch(
-        `http://localhost:4000/api/users/${endpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(credentials),
-        },
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Authentication failed");
-      }
-
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("token", data.token);
-      setCurrentUser(data.user);
+      await login(credentials, authMode);
       setShowAuthModal(false);
     } catch (error) {
       setAuthError(error.message || "An error occurred");
-      console.error("Auth error:", error);
     }
   };
 
   const handleBecomeHost = async () => {
     try {
-      const token = localStorage.getItem("token");
-
-      const response = await fetch(
-        "http://localhost:4000/api/users/become-host",
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        },
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to become host");
-      }
-
-      setCurrentUser(data.user);
-      localStorage.setItem("user", JSON.stringify(data.user));
-
+      await becomeHost();
       alert("Congratulations! You are now a host! 🎉");
-      setShowDropdown(false);
     } catch (error) {
-      console.error("Become host error:", error);
       alert(error.message);
     }
   };
 
   const handleLogout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-    setCurrentUser(null);
-    setShowDropdown(false);
+    logout();
   };
 
   const buildSearchParams = () => {
     const params = new URLSearchParams();
-  if (selectedLocation && selectedLocation !== "All") {
-    params.set("city", selectedLocation);
-  }
-  if (checkInDate)  params.set("checkIn",  format(checkInDate,  "yyyy-MM-dd"));
-  if (checkOutDate) params.set("checkOut", format(checkOutDate, "yyyy-MM-dd"));
-  if (guests.adults   > 0) params.set("adults",   String(guests.adults));
-  if (guests.children > 0) params.set("children", String(guests.children));
-  return params;
-};
+    if (selectedLocation && selectedLocation !== "All") {
+      params.set("city", selectedLocation);
+    }
+    if (checkInDate) params.set("checkIn", format(checkInDate, "yyyy-MM-dd"));
+    if (checkOutDate)
+      params.set("checkOut", format(checkOutDate, "yyyy-MM-dd"));
+    if (guests.adults > 0) params.set("adults", String(guests.adults));
+    if (guests.children > 0) params.set("children", String(guests.children));
+    return params;
+  };
 
-const handleSearch = () => {
-  const qs = buildSearchParams().toString();
-  navigate(qs ? `/locations?${qs}` : "/locations");
-};
-
-const handleLocationSelect = (location) => {
-  if (location === "All") {
-    setSelectedLocation("");
-    setShowLocationDropdown(false);
+  const handleSearch = () => {
     const qs = buildSearchParams().toString();
     navigate(qs ? `/locations?${qs}` : "/locations");
-  } else {
-    setSelectedLocation(location);
-    setShowLocationDropdown(false);
-  }
-};
+  };
+
+  const handleLocationSelect = (location) => {
+    if (location === "All") {
+      setSelectedLocation("");
+      setShowLocationDropdown(false);
+      const qs = buildSearchParams().toString();
+      navigate(qs ? `/locations?${qs}` : "/locations");
+    } else {
+      setSelectedLocation(location);
+      setShowLocationDropdown(false);
+    }
+  };
 
   const handleLocationClick = () => {
     setShowLocationDropdown(true);
@@ -179,16 +125,11 @@ const handleLocationSelect = (location) => {
     setGuests((prev) => {
       const newValue =
         operation === "increase" ? prev[type] + 1 : Math.max(0, prev[type] - 1);
-      return {
-        ...prev,
-        [type]: newValue,
-      };
+      return { ...prev, [type]: newValue };
     });
   };
 
-  const getTotalGuests = () => {
-    return guests.adults + guests.children;
-  };
+  const getTotalGuests = () => guests.adults + guests.children;
 
   const getGuestsText = () => {
     const total = getTotalGuests();
@@ -199,9 +140,6 @@ const handleLocationSelect = (location) => {
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setShowDropdown(false);
-      }
       if (
         locationDropdownRef.current &&
         !locationDropdownRef.current.contains(event.target) &&
@@ -244,6 +182,7 @@ const handleLocationSelect = (location) => {
     setShowLocationDropdown(false);
     setShowGuestsDropdown(false);
   };
+
   const handleCheckOutClick = () => {
     setShowCheckOutCalendar(true);
     setShowCheckInCalendar(false);
@@ -255,7 +194,7 @@ const handleLocationSelect = (location) => {
     setCheckInDate(date);
     setShowCheckInCalendar(false);
 
-    if (checkOutDate && date < date) {
+    if (checkOutDate && date >= checkOutDate) {
       setCheckOutDate(null);
     }
   };
@@ -274,11 +213,11 @@ const handleLocationSelect = (location) => {
               <S.Logo src={airbnbLogo} />
             </S.HeaderLeft>
 
-              <S.HeaderCenter>
-                <S.NavItem $active>Places to go</S.NavItem>
-                <S.NavItem>Experiences</S.NavItem>
-                <S.NavItem>Online Experiences</S.NavItem>
-              </S.HeaderCenter>
+            <S.HeaderCenter>
+              <S.NavItem $active>Places to go</S.NavItem>
+              <S.NavItem>Experiences</S.NavItem>
+              <S.NavItem>Online Experiences</S.NavItem>
+            </S.HeaderCenter>
 
             <S.HeaderRight>
               {currentUser?.role === "host" && (
@@ -287,6 +226,7 @@ const handleLocationSelect = (location) => {
                   Host
                 </S.HostBadge>
               )}
+
               <button
                 onClick={() => {
                   if (currentUser?.role === "host") {
@@ -300,95 +240,23 @@ const handleLocationSelect = (location) => {
                   ? "Host Dashboard"
                   : "Become a host"}
               </button>
-              <GlobeIcon />
-              <S.ProfileMenu ref={dropdownRef}>
-                <S.MenuButton onClick={() => setShowDropdown(!showDropdown)}>
-                  <Menu />
-                </S.MenuButton>
-                <S.ProfileImage
-                  onClick={() => setShowAuthModal(true)}
-                  src="https://media.istockphoto.com/id/1495088043/vector/user-profile-icon-avatar-or-person-icon-profile-picture-portrait-symbol-default-portrait.jpg?s=612x612&w=0&k=20&c=dhV2p1JwmloBTOaGAtaA3AW1KSnjsdMt7-U_3EZElZ0="
-                  alt="Profile"
-                />
 
-                {showDropdown && (
-                  <S.DropdownMenu>
-                    {currentUser ? (
-                      <>
-                        <S.MenuItem>
-                          <strong>Welcome, {currentUser.username}!</strong>
-                          {currentUser.role === "host" && (
-                            <div
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "4px",
-                                marginTop: "4px",
-                              }}
-                            >
-                              <Crown size={14} color="#FF385C" />
-                              <span
-                                style={{ color: "#FF385C", fontSize: "12px" }}
-                              >
-                                Verified Host
-                              </span>
-                            </div>
-                          )}
-                        </S.MenuItem>
-                        <S.MenuItem onClick={handleLogout}>Log out</S.MenuItem>
-                        <S.MenuSeparator />
-                        {currentUser.role === "host" ? (
-                          <>
-                            <S.MenuItem
-                              onClick={() => navigate("/manage-listings")}
-                            >
-                              Manage Listings
-                            </S.MenuItem>
-                            <S.MenuItem>Host Calendar</S.MenuItem>
-                            <S.MenuItem>Earnings</S.MenuItem>
-                          </>
-                        ) : (
-                          <S.MenuItem onClick={handleBecomeHost}>
-                            <S.UpgradeButton>
-                              <Crown size={16} style={{ marginRight: "8px" }} />
-                              Become a Host
-                            </S.UpgradeButton>
-                          </S.MenuItem>
-                        )}
-                        <S.MenuItem onClick={() => navigate("/my-reservations")}>
-                          My Trips
-                        </S.MenuItem>
-                        <S.MenuItem>Saved Homes</S.MenuItem>
-                      </>
-                    ) : (
-                      <>
-                        <S.MenuItem
-                          onClick={() => {
-                            setAuthMode("login");
-                            setShowAuthModal(true);
-                            setShowDropdown(false);
-                          }}
-                        >
-                          Log in
-                        </S.MenuItem>
-                        <S.MenuItem
-                          onClick={() => {
-                            setAuthMode("signup");
-                            setShowAuthModal(true);
-                            setShowDropdown(false);
-                          }}
-                        >
-                          Sign up
-                        </S.MenuItem>
-                      </>
-                    )}
-                    <S.MenuSeparator />
-                    <S.MenuItem>Airbnb your home</S.MenuItem>
-                    <S.MenuItem>Host an experience</S.MenuItem>
-                    <S.MenuItem>Help Center</S.MenuItem>
-                  </S.DropdownMenu>
-                )}
-              </S.ProfileMenu>
+              <GlobeIcon />
+
+              <UserMenu
+                user={currentUser}
+                variant="dark"
+                onLoginClick={() => {
+                  setAuthMode("login");
+                  setShowAuthModal(true);
+                }}
+                onSignupClick={() => {
+                  setAuthMode("signup");
+                  setShowAuthModal(true);
+                }}
+                onLogout={handleLogout}
+                onBecomeHost={handleBecomeHost}
+              />
             </S.HeaderRight>
           </S.HeaderContainer>
 
@@ -414,6 +282,7 @@ const handleLocationSelect = (location) => {
                   readOnly
                 />
               </S.SearchField>
+
               <S.SearchField
                 ref={checkInRef}
                 onClick={handleCheckInClick}
@@ -450,6 +319,7 @@ const handleLocationSelect = (location) => {
                   </div>
                 )}
               </S.SearchField>
+
               <S.SearchField
                 ref={checkOutRef}
                 onClick={handleCheckOutClick}
@@ -486,6 +356,7 @@ const handleLocationSelect = (location) => {
                   </div>
                 )}
               </S.SearchField>
+
               <S.SearchField
                 ref={guestsFieldRef}
                 onClick={handleGuestsClick}
@@ -500,6 +371,7 @@ const handleLocationSelect = (location) => {
                   readOnly
                 />
               </S.SearchField>
+
               <S.SearchButton onClick={handleSearch}>
                 <Search size={20} color="white" />
               </S.SearchButton>
@@ -568,6 +440,7 @@ const handleLocationSelect = (location) => {
 
         <S.BackgroundImg></S.BackgroundImg>
       </S.BlackBackground>
+
       <AuthModal
         isOpen={showAuthModal}
         onClose={() => {
@@ -578,7 +451,9 @@ const handleLocationSelect = (location) => {
         mode={authMode}
         setMode={setAuthMode}
         error={authError}
+        setAuthError={setAuthError}
       />
+
       <S.ContentSection>
         <S.SectionHeading>Inspiration for your next trip</S.SectionHeading>
         <S.InspirationGrid>
@@ -615,6 +490,7 @@ const handleLocationSelect = (location) => {
               listings.
             </p>
             <button
+              onClick={() => navigate("/manage-listings")}
               style={{
                 background: "#FF385C",
                 color: "white",

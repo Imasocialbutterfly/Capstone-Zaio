@@ -1,16 +1,5 @@
-import styled, { keyframes } from 'styled-components';
+import styled from 'styled-components';
 import { ShieldCheck } from 'lucide-react';
-
-const fadeSlideDown = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-`;
 
 export const Container = styled.div`
   max-width: 1120px;
@@ -281,12 +270,6 @@ export const AmenityItem = styled.div`
   font-size: 0.9rem;
 `;
 
-export const MonthTitle = styled.h3`
-  margin: 24px 0 16px;
-  font-size: 22px;
-  font-weight: 600;
-`;
-
 export const WeekRow = styled.div`
   display: grid;
   grid-template-columns: repeat(7, minmax(30px, 1fr));
@@ -528,10 +511,6 @@ export const BookingInputs = styled.div`
   margin: 24px 0;
 `;
 
-export const DatePickerWrapper = styled.div`
-  margin-bottom: 1.5rem;
-`;
-
 export const DateInputGroup = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -697,34 +676,7 @@ export const ErrorMessage = styled.div`
   margin-top: 4rem;
 `;
 
-export const ReservationHeader = styled.header`
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-  background: white;
-  border-bottom: 1px solid #ebebeb;
-`;
-
-export const HeaderContainer = styled.div`
-  max-width: 1280px;
-  height: 80px;
-  margin: 0 auto;
-  padding: 0 40px;
-
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-`;
-
-export const LogoWrapper = styled.div`
-  display: flex;
-  align-items: center;
-`;
-
-export const AirbnbLogo = styled.img`
-  height: 32px;
-  cursor: pointer;
-`;
+/* ── Header search pill (used inside <Header center={…} />) ───────── */
 
 export const SearchBar = styled.div`
   display: flex;
@@ -765,91 +717,7 @@ export const SearchButton = styled.button`
   cursor: pointer;
 `;
 
-export const HeaderRight = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 16px;
-`;
-
-export const IconButton = styled.button`
-  border: none;
-  background: transparent;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  &:hover {
-    background: #f7f7f7;
-  }
-`;
-
-export const ProfileButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid #dddddd;
-  border-radius: 999px;
-  padding: 8px 12px;
-  background: white;
-  cursor: pointer;
-  text-transform: none;
-  &:hover {
-    box-shadow: 0 2px 8px rgba(102, 34, 34, 0.15);
-  }
-`;
-
-export const ProfileMenuWrapper = styled.div`
-  position: relative;
-`;
-
-export const ProfileDropdown = styled.div`
-  position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
-
-  width: 240px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.12);
-  border: 1px solid #ebebeb;
-  padding: 8px 0;
-  z-index: 9999;
-  overflow: hidden;
-
-  animation: ${fadeSlideDown} 0.2s ease-out;
-  transform-origin: top right;
-`;
-
-export const DropdownItem = styled.button`
-  width: 100%;
-  border: none;
-  background: white;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  padding: 14px 18px;
-  font-size: 14px;
-  font-weight: 400;
-  color: #222;
-  cursor: pointer;
-  text-transform: none;
-  font-family: inherit;
-
-  &:hover {
-    background-color: #f7f7f7;
-  }
-`;
-
-export const DropdownDivider = styled.div`
-  height: 1px;
-  background-color: #ddd;
-  margin: 8px 0;
-`;
+/* ── Host profile ─────────────────────────────────────────────────── */
 
 export const HostProfileSection = styled.section`
   width: 100%;
@@ -1007,6 +875,8 @@ export const WhatToKnowItem = styled.div`
   margin-bottom: 12px;
 `;
 
+/* ── Explore section ──────────────────────────────────────────────── */
+
 export const ExploreSection = styled.section`
   width: 100%;
   background: #ffffff;
@@ -1061,6 +931,8 @@ export const ExploreCard = styled.div`
     text-decoration: underline;
   }
 `;
+
+/* ── Footer ───────────────────────────────────────────────────────── */
 
 export const FooterSection = styled.footer`
   margin-top: 0;
@@ -1118,6 +990,8 @@ export const FooterBottom = styled.div`
   font-size: 14px;
   color: #717171;
 `;
+
+/* ── Reservation success modal ────────────────────────────────────── */
 
 export const SuccessOverlay = styled.div`
   position: fixed;

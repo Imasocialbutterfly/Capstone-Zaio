@@ -1,102 +1,5 @@
 import styled from 'styled-components';
 
-export const PageHeader = styled.header`
-  position: sticky;
-  top: 0;
-  z-index: 1000;
-  background: white;
-  border-bottom: 1px solid #ebebeb;
-`;
-
-export const HeaderContainer = styled.div`
-  max-width: 1280px;
-  height: 80px;
-  margin: 0 auto;
-  padding: 0 40px;
-
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-`;
-
-export const Logo = styled.img`
-  height: 32px;
-  cursor: pointer;
-`;
-
-export const HeaderRight = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 16px;
-`;
-
-export const IconButton = styled.button`
-  border: none;
-  background: transparent;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  cursor: pointer;
-
-  &:hover {
-    background: #f7f7f7;
-  }
-`;
-
-export const ProfileMenu = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-
-  border: 1px solid #dddddd;
-  border-radius: 999px;
-
-  padding: 8px 12px;
-
-  background: white;
-
-  cursor: pointer;
-
-  &:hover {
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  }
-`;
-
-export const DropdownMenu = styled.div`
-  position: absolute;
-  right: 40px;
-  top: 70px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.12);
-  width: 240px;
-  padding: 8px 0;
-  z-index: 100;
-`;
-
-export const MenuItem = styled.div`
-  padding: 12px 16px;
-  font-size: 14px;
-  cursor: pointer;
-  color: #222;
-
-  &:hover {
-    background-color: #f7f7f7;
-  }
-`;
-
-export const MenuSeparator = styled.div`
-  height: 1px;
-  background-color: #ddd;
-  margin: 8px 0;
-`;
-
 export const LocationsContainer = styled.div`
   padding: 0 2rem;
   max-width: 1400px;
@@ -105,16 +8,33 @@ export const LocationsContainer = styled.div`
 
 export const LocationsHeader = styled.div`
   padding: 2rem 0;
-  
+
   h1 {
     font-size: 2.5rem;
     font-weight: 600;
     margin-bottom: 0.5rem;
   }
-  
+
   p {
     color: #717171;
     font-size: 1rem;
+  }
+`;
+
+export const StyledSearchBar = styled.div`
+  margin-bottom: 2rem;
+
+  input {
+    width: 100%;
+    padding: 1rem;
+    border: 2px solid #ddd;
+    border-radius: 12px;
+    font-size: 1rem;
+
+    &:focus {
+      outline: none;
+      border-color: #222;
+    }
   }
 `;
 
@@ -135,11 +55,11 @@ export const FilterButton = styled.button`
   background: white;
   font-size: 0.9rem;
   cursor: pointer;
-  
+
   &:hover {
     border-color: #222;
   }
-  
+
   &.active {
     background: #222;
     color: white;
@@ -160,7 +80,7 @@ export const ListingCard = styled.div`
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   cursor: pointer;
-  
+
   &:hover {
     transform: translateY(-4px);
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
@@ -198,7 +118,7 @@ export const ListingRating = styled.div`
   align-items: center;
   gap: 0.25rem;
   font-size: 0.9rem;
-  
+
   svg {
     fill: #FF385C;
     color: #FF385C;
@@ -243,7 +163,7 @@ export const ListingFooter = styled.div`
 export const Price = styled.div`
   font-size: 1.1rem;
   font-weight: 600;
-  
+
   span {
     font-weight: 400;
     font-size: 0.9rem;
@@ -296,23 +216,6 @@ export const ErrorMessage = styled.div`
   padding: 3rem;
   color: #FF385C;
   font-size: 1.1rem;
-`;
-
-export const StyledSearchBar = styled.div`
-  margin-bottom: 2rem;
-  
-  input {
-    width: 100%;
-    padding: 1rem;
-    border: 2px solid #ddd;
-    border-radius: 12px;
-    font-size: 1rem;
-    
-    &:focus {
-      outline: none;
-      border-color: #222;
-    }
-  }
 `;
 
 export const LoadingSpinner = styled.div`

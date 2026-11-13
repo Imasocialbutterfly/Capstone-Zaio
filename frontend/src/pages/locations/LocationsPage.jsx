@@ -1,27 +1,18 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import {
-  Star,
-  MapPin,
-  Users,
-  Bed,
-  Bath,
-  Menu,
-  User,
-  Globe,
-  Search,
-} from "lucide-react";
-import airbnbLogo from "../../assets/airbnb-logo.png";
+import { Star, MapPin, Users, Bed, Bath, Search } from "lucide-react";
 import * as S from "./LocationsPage.styled";
 import AuthModal from "../auth/AuthModal";
+import Header from "../../components/layout/Header";
+import { useAuth } from "../../hooks/useAuth";
 
 const PROPERTY_TYPES = ["All", "Apartment", "House", "Condo", "Villa", "Cabin"];
 const PRICE_RANGES = [
-  { label: "All",           value: "all",     min: null, max: null },
-  { label: "Under R1500",   value: "0-1500",  min: 0,    max: 1500 },
+  { label: "All", value: "all", min: null, max: null },
+  { label: "Under R1500", value: "0-1500", min: 0, max: 1500 },
   { label: "R1500 - R3000", value: "1500-3000", min: 1500, max: 3000 },
   { label: "R3000 - R5000", value: "3000-5000", min: 3000, max: 5000 },
-  { label: "Over R5000",    value: "5000+",   min: 5000, max: null },
+  { label: "Over R5000", value: "5000+", min: 5000, max: null },
 ];
 const BEDROOM_OPTIONS = ["All", "1", "2", "3", "4+"];
 
@@ -29,24 +20,19 @@ const LocationsPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [listings, setListings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [searchInput, setSearchInput] = useState(searchParams.get("q") || "");
-
-  const [currentUser, setCurrentUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
-    return savedUser ? JSON.parse(savedUser) : null;
-  });
-
+  // ── Auth (single source of truth) ──────────────────────────────
+  const { user: currentUser, login, logout, becomeHost } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState("login");
   const [authError, setAuthError] = useState("");
 
-  const dropdownRef = useRef(null);
-  const searchDebounceRef = useRef(null);
+  // ── Listings state ─────────────────────────────────────────────
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [searchInput, setSearchInput] = useState(searchParams.get("q") || "");
 
+  const searchDebounceRef = useRef(null);
   const paramsString = searchParams.toString();
 
   // ── Keep the search input in sync with URL ─────────────────────
@@ -69,7 +55,7 @@ const LocationsPage = () => {
 
         const res = await fetch(
           `http://localhost:4000/api/listings?${qs.toString()}`,
-          { signal: controller.signal }
+          { signal: controller.signal },
         );
         if (!res.ok) throw new Error("Failed to fetch listings");
         const data = await res.json();
@@ -87,17 +73,6 @@ const LocationsPage = () => {
     return () => controller.abort();
   }, [paramsString]);
 
-  // ── Click-outside for the profile dropdown ─────────────────────
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setShowDropdown(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
   // ── URL helpers ────────────────────────────────────────────────
   const updateParams = useCallback(
     (updates, opts = {}) => {
@@ -111,7 +86,7 @@ const LocationsPage = () => {
       });
       setSearchParams(next, { replace: opts.replace ?? false });
     },
-    [searchParams, setSearchParams]
+    [searchParams, setSearchParams],
   );
 
   const removeParams = useCallback(
@@ -120,7 +95,7 @@ const LocationsPage = () => {
       keys.forEach((k) => next.delete(k));
       setSearchParams(next);
     },
-    [searchParams, setSearchParams]
+    [searchParams, setSearchParams],
   );
 
   const clearAll = useCallback(() => {
@@ -140,6 +115,7 @@ const LocationsPage = () => {
     }, 350);
   };
 
+  // ── Auth handlers (thin wrappers around useAuth) ───────────────
   const resetAuthForm = () => {
     setAuthError("");
     setAuthMode("login");
@@ -148,24 +124,24 @@ const LocationsPage = () => {
   const handleAuthSubmit = async (credentials) => {
     try {
       setAuthError("");
-      const endpoint = authMode === "login" ? "login" : "signup";
-      const response = await fetch(
-        `http://localhost:4000/api/users/${endpoint}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(credentials),
-        }
-      );
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Authentication failed");
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("token", data.token);
-      setCurrentUser(data.user);
+      await login(credentials, authMode);
       setShowAuthModal(false);
     } catch (err) {
       setAuthError(err.message || "An error occurred");
       console.error("Auth error:", err);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+  };
+
+  const handleBecomeHost = async () => {
+    try {
+      await becomeHost();
+      alert("Congratulations! You are now a host! 🎉");
+    } catch (err) {
+      alert(err.message);
     }
   };
 
@@ -182,17 +158,10 @@ const LocationsPage = () => {
   };
 
   const handleBookClick = (e, listingId) => {
-  e.stopPropagation();
-  handleProtectedAction(() => {
-    navigate(`/listing/${listingId}`);
-  });
-};
-
-  const handleLogout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-    setCurrentUser(null);
-    setShowDropdown(false);
+    e.stopPropagation();
+    handleProtectedAction(() => {
+      navigate(`/listing/${listingId}`);
+    });
   };
 
   // ── Derived filter state from URL ──────────────────────────────
@@ -208,7 +177,7 @@ const LocationsPage = () => {
       (r) =>
         r.value !== "all" &&
         String(r.min ?? "") === String(min ?? "") &&
-        String(r.max ?? "") === String(max ?? "")
+        String(r.max ?? "") === String(max ?? ""),
     );
     return match ? match.value : "all";
   })();
@@ -263,43 +232,19 @@ const LocationsPage = () => {
   // ── Render ─────────────────────────────────────────────────────
   return (
     <div>
-      <S.PageHeader>
-        <S.HeaderContainer>
-          <S.Logo src={airbnbLogo} alt="Airbnb" onClick={() => navigate("/")} />
-
-          <S.HeaderRight>
-            <S.IconButton>
-              <Globe size={18} />
-            </S.IconButton>
-
-            <div style={{ position: "relative" }}>
-              <S.ProfileMenu
-                onClick={() =>
-                  currentUser
-                    ? setShowDropdown(!showDropdown)
-                    : setShowAuthModal(true)
-                }
-              >
-                <Menu size={18} />
-                <User size={18} />
-              </S.ProfileMenu>
-
-              {showDropdown && currentUser && (
-                <S.DropdownMenu ref={dropdownRef}>
-                  <S.MenuItem onClick={() => navigate("/my-reservations")}>
-                    Trips
-                  </S.MenuItem>
-                  <S.MenuItem onClick={() => navigate("/wishlist")}>
-                    Wishlist
-                  </S.MenuItem>
-                  <S.MenuSeparator />
-                  <S.MenuItem onClick={handleLogout}>Logout</S.MenuItem>
-                </S.DropdownMenu>
-              )}
-            </div>
-          </S.HeaderRight>
-        </S.HeaderContainer>
-      </S.PageHeader>
+      <Header
+        user={currentUser}
+        onLoginClick={() => {
+          setAuthMode("login");
+          setShowAuthModal(true);
+        }}
+        onSignupClick={() => {
+          setAuthMode("signup");
+          setShowAuthModal(true);
+        }}
+        onLogout={handleLogout}
+        onBecomeHost={handleBecomeHost}
+      />
 
       <S.LocationsContainer>
         <S.LocationsHeader>
@@ -367,7 +312,9 @@ const LocationsPage = () => {
             {BEDROOM_OPTIONS.map((beds) => (
               <S.FilterButton
                 key={beds}
-                className={currentBedrooms === beds.toLowerCase() ? "active" : ""}
+                className={
+                  currentBedrooms === beds.toLowerCase() ? "active" : ""
+                }
                 onClick={() => setBedrooms(beds)}
               >
                 {beds}
