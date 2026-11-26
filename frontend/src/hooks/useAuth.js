@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
+import { API_ROOT } from "../utils/apiConfig";
 
-const API_URL = "http://localhost:4000/api";
+const API_URL = API_ROOT
 
 const readStoredUser = () => {
   try {

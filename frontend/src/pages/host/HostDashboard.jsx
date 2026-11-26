@@ -18,6 +18,7 @@ import {
   ContentArea,
   SectionTitle,
 } from "./HostDashboard.styled";
+import {API_ROOT} from '../../utils/apiConfig'
 
 const HostDashboard = () => {
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ const HostDashboard = () => {
     setIsLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/listings", {
+      const response = await fetch(`${API_ROOT}/listings/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -90,8 +91,7 @@ const HostDashboard = () => {
     }
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch(
-        `http://localhost:4000/api/listings/${listingId}`,
+      const response = await fetch(`${API_ROOT}/listings/${id}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },

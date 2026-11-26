@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Image as ImageIcon, X } from "lucide-react";
 import * as S from "./CreateListingForm.styled";
+import { API_ROOT } from "../../utils/apiConfig";
 
 const EMPTY_LISTING = {
   title: "",
@@ -103,7 +104,7 @@ const CreateListingForm = ({ currentUserId, onSuccess, onCancel }) => {
       };
 
       const response = await fetch(
-        "http://localhost:4000/api/listings/create",
+        `${API_ROOT}/listings/create`,
         {
           method: "POST",
           headers: {
