@@ -1,263 +1,198 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { format, differenceInDays, addDays, eachDayOfInterval } from "date-fns";
-import { Search } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { format } from "date-fns";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../../utils/axiosInstance";
 import Header from "../../components/layout/Header";
 import { useAuth } from "../../hooks/useAuth";
-import ListingHeaderBar from "../../components/listing/ListingHeaderBar";
-import ListingImageGallery from "../../components/listing/ListingImageGallery";
-import ListingOverview from "../../components/listing/ListingOverview";
-import AvailabilityCalendar from "../../components/listing/AvailabilityCalendar";
-import BookingCard from "../../components/listing/BookingCard";
-import ReviewsSection from "../../components/listing/ReviewsSection";
-import HostProfileSection from "../../components/listing/HostProfileSection";
-import WhatToKnow from "../../components/listing/WhatToKnow";
-import ExploreSection from "../../components/listing/ExploreSection";
-import ListingFooter from "../../components/listing/ListingFooter";
-import BookingSuccessModal from "../../components/listing/BookingSuccessModal";
-import * as S from "./ReservationPage.styled";
+import * as S from "./MyReservationsPage.styled";
 
-const CLEANING_FEE = 45;
-const SERVICE_FEE_RATE = 0.12;
-
-// Normalise whatever the calendar/inputs give us to a "yyyy-MM-dd" string
-// without shifting the date across timezones.
-const toDateString = (value) =>
-  typeof value === "string" ? value.slice(0, 10) : format(value, "yyyy-MM-dd");
-
-const ReservationPage = () => {
-  const { id } = useParams();
+const MyReservationsPage = () => {
   const navigate = useNavigate();
-  const { user: currentUser, logout } = useAuth();
+  const { user: currentUser, logout, becomeHost } = useAuth();
 
-  const [listing, setListing] = useState(null);
+  const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [bookedDates, setBookedDates] = useState([]);
-  const [reservationSuccess, setReservationSuccess] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-
-  const [checkIn, setCheckIn] = useState(
-    format(addDays(new Date(), 1), "yyyy-MM-dd"),
-  );
-  const [checkOut, setCheckOut] = useState(
-    format(addDays(new Date(), 3), "yyyy-MM-dd"),
-  );
-
-  const [guests, setGuests] = useState({ adults: 1, children: 0, infants: 0 });
-
-  const availableDates = useMemo(() => {
-    if (!listing?.availability) return [];
-    const dates = [];
-    listing.availability.forEach((range) => {
-      if (!range.available) return;
-      eachDayOfInterval({
-        start: new Date(range.start),
-        end: new Date(range.end),
-      }).forEach((day) => dates.push(format(day, "yyyy-MM-dd")));
-    });
-    return dates;
-  }, [listing]);
 
   useEffect(() => {
-    const fetchBookedDates = async () => {
-      try {
-        const { data } = await api.get(`/listings/${id}/booked-dates`);
-        setBookedDates(data);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchBookedDates();
-  }, [id]);
+    fetchReservations();
+  }, []);
 
-  useEffect(() => {
-    const fetchListing = async () => {
-      try {
-        const { data } = await api.get(`/listings/${id}`);
-        setListing(data);
-      } catch (err) {
-        setError(err.response?.data?.error || "Failed to load listing");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchListing();
-  }, [id]);
-
-  // Seed a sensible default only once, when availability first loads.
-  useEffect(() => {
-    if (!availableDates.length) return;
-    const firstDate = availableDates[0];
-    setCheckIn(firstDate);
-    setCheckOut(format(addDays(new Date(firstDate), 3), "yyyy-MM-dd"));
-  }, [availableDates]);
-
-  // ---------- DATE SELECTION ----------
-
-  // Click 1 → set check-in (and clear check-out)
-  // Click 2 → set check-out (only if it's after check-in)
-  // Any click while a full range is already picked → start a new selection.
-  const handleCalendarDateClick = (value) => {
-    const date = toDateString(value);
-
-    const startNewRange = !checkIn || (checkIn && checkOut) || date <= checkIn;
-
-    if (startNewRange) {
-      setCheckIn(date);
-      setCheckOut("");
-    } else {
-      setCheckOut(date);
-    }
-  };
-
-  // Keep the native date inputs in sync with the same rules.
-  const handleCheckInInput = (value) => {
-    setCheckIn(value);
-    if (checkOut && value >= checkOut) setCheckOut("");
-  };
-
-  const handleCheckOutInput = (value) => {
-    if (checkIn && value <= checkIn) return; // ignore invalid checkout
-    setCheckOut(value);
-  };
-
-  const handleGuestChange = (type, operation) => {
-    setGuests((prev) => {
-      let next = prev[type] + (operation === "inc" ? 1 : -1);
-      if (type === "adults" && next < 1) next = 1;
-      if ((type === "children" || type === "infants") && next < 0) next = 0;
-      return { ...prev, [type]: next };
-    });
-  };
-
-  const nights =
-    checkIn && checkOut
-      ? Math.max(0, differenceInDays(new Date(checkOut), new Date(checkIn)))
-      : 0;
-
-  const totalPrice = listing ? listing.price * nights : 0;
-  const serviceFee = totalPrice * SERVICE_FEE_RATE;
-  const grandTotal = totalPrice + serviceFee + CLEANING_FEE;
-
-  const handleReserve = async () => {
-    if (!listing) return;
-    if (!checkIn || !checkOut || nights <= 0) {
-      alert("Please select valid dates");
-      return;
-    }
-    setSubmitting(true);
+  const fetchReservations = async () => {
     try {
-      await api.post("/reservations", {
-        listingId: listing._id,
-        startDate: checkIn,
-        endDate: checkOut,
-        guests,
-        totalPrice: grandTotal,
-      });
-      setReservationSuccess(true);
-      setTimeout(() => navigate("/my-reservations"), 2500);
+      // axiosInstance interceptor adds the Authorization header — no need here.
+      const { data } = await api.get("/reservations/my-reservations");
+      setReservations(data);
     } catch (err) {
-      alert(err.response?.data?.error || "Booking failed");
+      console.error("Failed to load reservations:", err);
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
-  if (loading) {
-    return (
-      <S.Container>
-        <S.LoadingSpinner />
-      </S.Container>
-    );
-  }
+  const cancelReservation = async (id) => {
+    if (!window.confirm("Cancel this reservation?")) return;
+    try {
+      // Backend soft-cancels and returns the updated reservation.
+      const { data } = await api.delete(`/reservations/${id}`);
+      const updated = data?.reservation || { _id: id, status: "cancelled" };
 
-  if (error) {
-    return (
-      <S.Container>
-        <S.ErrorMessage>{error}</S.ErrorMessage>
-      </S.Container>
-    );
-  }
+      setReservations((prev) =>
+        prev.map((r) => (r._id === id ? { ...r, ...updated } : r)),
+      );
+    } catch (err) {
+      alert(err.response?.data?.error || "Failed to cancel reservation");
+    }
+  };
+
+  const handleBecomeHost = async () => {
+    try {
+      await becomeHost();
+      alert("Congratulations! You are now a host! 🎉");
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleLogout = () => {
+    logout();
+    navigate("/");
+  };
+
+  const handleCreateListingClick = () => {
+    if (currentUser?.role === "host") {
+      navigate("/manage-listings");
+    } else {
+      handleBecomeHost();
+    }
+  };
 
   return (
-    <>
+    <S.Page>
       <Header
         user={currentUser}
-        center={
-          <S.SearchBar>
-            <S.SearchText>Anywhere</S.SearchText>
-            <S.Divider />
-            <S.SearchText>Any week</S.SearchText>
-            <S.Divider />
-            <S.SearchText>Add guests</S.SearchText>
-            <S.SearchButton>
-              <Search size={16} />
-            </S.SearchButton>
-          </S.SearchBar>
-        }
-        onLogout={() => {
-          logout();
-          navigate("/");
-        }}
+        onLogout={handleLogout}
+        onBecomeHost={handleBecomeHost}
       />
 
-      <ListingHeaderBar listing={listing} />
+      <S.Nav>
+        <Link to="/">
+          <S.NavButton>View Reservations</S.NavButton>
+        </Link>
+        <Link to="/locations">
+          <S.NavButton>View Listings</S.NavButton>
+        </Link>
+        <S.NavButton onClick={handleCreateListingClick}>
+          {currentUser?.role === "host"
+            ? "Create Listing"
+            : "Become a Host to Create Listing"}
+        </S.NavButton>
+      </S.Nav>
 
-      <S.Container>
-        <S.Content>
-          <ListingImageGallery images={listing.images} />
+      <S.Content>
+        <S.Title>My Reservations</S.Title>
 
-          <S.LeftColumn>
-            <ListingOverview listing={listing} />
-            <AvailabilityCalendar
-              listing={listing}
-              bookedDates={bookedDates}
-              checkIn={checkIn}
-              checkOut={checkOut}
-              nights={nights}
-              onDateClick={handleCalendarDateClick}
-            />
-          </S.LeftColumn>
+        {currentUser && currentUser?.role !== "host" && (
+          <S.BecomeHostCard>
+            <S.BecomeHostContent>
+              <S.BecomeHostText>
+                <h3>Become a Host</h3>
+                <p>
+                  Turn your extra space into extra income. Share your place,
+                  welcome guests, and start earning.
+                </p>
+              </S.BecomeHostText>
 
-          <S.RightColumn>
-            <BookingCard
-              listing={listing}
-              checkIn={checkIn}
-              checkOut={checkOut}
-              setCheckIn={handleCheckInInput}
-              setCheckOut={handleCheckOutInput}
-              guests={guests}
-              onGuestChange={handleGuestChange}
-              nights={nights}
-              totalPrice={totalPrice}
-              serviceFee={serviceFee}
-              cleaningFee={CLEANING_FEE}
-              grandTotal={grandTotal}
-              submitting={submitting}
-              onReserve={handleReserve}
-            />
-          </S.RightColumn>
-        </S.Content>
+              <S.BecomeHostButton onClick={handleBecomeHost}>
+                Get started
+              </S.BecomeHostButton>
+            </S.BecomeHostContent>
+          </S.BecomeHostCard>
+        )}
 
-        <ReviewsSection />
-        <HostProfileSection listing={listing} />
-        <WhatToKnow listing={listing} />
-      </S.Container>
+        {loading ? (
+          <p>Loading...</p>
+        ) : reservations.length === 0 ? (
+          <p style={{ color: "#717171" }}>
+            You have no reservations yet.{" "}
+            <Link to="/locations" style={{ color: "#FF385C" }}>
+              Browse stays
+            </Link>
+            .
+          </p>
+        ) : (
+          <S.Table>
+            <thead>
+              <tr>
+                <th>Property</th>
+                <th>Check-in</th>
+                <th>Check-out</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reservations.map((reservation) => {
+                const isCancelled = reservation.status === "cancelled";
+                return (
+                  <tr key={reservation._id}>
+                    <td>{reservation.listingId?.title}</td>
+                    <td>
+                      {format(new Date(reservation.startDate), "dd/MM/yyyy")}
+                    </td>
+                    <td>
+                      {format(new Date(reservation.endDate), "dd/MM/yyyy")}
+                    </td>
+                    <td>R{reservation.totalPrice}</td>
+                    <td style={{ textTransform: "capitalize" }}>
+                      {reservation.status}
+                    </td>
+                    <td>
+                      {!isCancelled ? (
+                        <S.DeleteButton
+                          onClick={() => cancelReservation(reservation._id)}
+                        >
+                          Cancel
+                        </S.DeleteButton>
+                      ) : (
+                        <span style={{ color: "#999", fontSize: 13 }}>—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </S.Table>
+        )}
+      </S.Content>
 
-      <ExploreSection listing={listing} />
-      <ListingFooter />
-
-      {reservationSuccess && (
-        <BookingSuccessModal
-          listing={listing}
-          checkIn={checkIn}
-          checkOut={checkOut}
-        />
-      )}
-    </>
+      <S.Footer>
+        <S.FooterGrid>
+          <div>
+            <h4>Support</h4>
+            <p>Help Center</p>
+            <p>Safety information</p>
+            <p>Cancellation options</p>
+          </div>
+          <div>
+            <h4>Community</h4>
+            <p>Airbnb.org</p>
+            <p>Diversity & belonging</p>
+          </div>
+          <div>
+            <h4>Hosting</h4>
+            <p>Try hosting</p>
+            <p>Host resources</p>
+          </div>
+          <div>
+            <h4>About</h4>
+            <p>Newsroom</p>
+            <p>Careers</p>
+          </div>
+        </S.FooterGrid>
+      </S.Footer>
+    </S.Page>
   );
 };
 
-export default ReservationPage;
+export default MyReservationsPage;

@@ -14,6 +14,7 @@ import {
   ErrorMessage,
   ImageUploadLabel,
 } from "./styles/shared.styled";
+import { API_ROOT } from "../../utils/apiConfig";
 
 const EditListing = () => {
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ const EditListing = () => {
       setLoading(true);
       const token = localStorage.getItem("token");
 
-      const response = await fetch(`http://localhost:4000/api/listings/${id}`, {
+      const response = await fetch(`${API_ROOT}/listings/${id}`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -189,7 +190,7 @@ const EditListing = () => {
 
       console.log("Updating listing with data:", listingData);
 
-      const response = await fetch(`http://localhost:4000/api/listings/${id}`, {
+      const response = await fetch(`${API_ROOT}/listings/${id}`, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,

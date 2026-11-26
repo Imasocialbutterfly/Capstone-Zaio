@@ -8,6 +8,7 @@ import HostListingsGrid from "../../components/host/HostListingsGrid";
 import CreateListingForm from "../../components/host/CreateListingForm";
 import UserMenu from "../../components/layout/UserMenu";
 import { useAuth } from "../../hooks/useAuth";
+import { API_ROOT } from "../../utils/apiConfig";
 import {
   HostDashboardContainer,
   Header,
@@ -48,7 +49,7 @@ const HostDashboard = () => {
     setIsLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/listings", {
+      const response = await fetch(`${API_ROOT}/listings, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -91,7 +92,7 @@ const HostDashboard = () => {
     try {
       const token = localStorage.getItem("token");
       const response = await fetch(
-        `http://localhost:4000/api/listings/${listingId}`,
+        `${API_ROOT}/listings/${listingId}`,
         {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },

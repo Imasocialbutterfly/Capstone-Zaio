@@ -5,6 +5,7 @@ import * as S from "./LocationsPage.styled";
 import AuthModal from "../auth/AuthModal";
 import Header from "../../components/layout/Header";
 import { useAuth } from "../../hooks/useAuth";
+import { API_ROOT } from "../../utils/apiConfig";
 
 const PROPERTY_TYPES = ["All", "Apartment", "House", "Condo", "Villa", "Cabin"];
 const PRICE_RANGES = [
@@ -19,6 +20,7 @@ const BEDROOM_OPTIONS = ["All", "1", "2", "3", "4+"];
 const LocationsPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const PROPERTY_TYPES = ["All", "Apartment", "House", "Condo", "Cabin"];
 
   // ── Auth (single source of truth) ──────────────────────────────
   const { user: currentUser, login, logout, becomeHost } = useAuth();
@@ -54,7 +56,7 @@ const LocationsPage = () => {
         if (!qs.has("limit")) qs.set("limit", "24");
 
         const res = await fetch(
-          `http://localhost:4000/api/listings?${qs.toString()}`,
+          `${API_ROOT}/listings?${qs.toString()}`,
           { signal: controller.signal },
         );
         if (!res.ok) throw new Error("Failed to fetch listings");

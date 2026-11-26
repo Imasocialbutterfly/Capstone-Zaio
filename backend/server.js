@@ -55,7 +55,7 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-const PORT = process.env.PORT || 10000; // Render injects PORT
+const PORT = process.env.PORT
 
 mongoose.connect(process.env.MONGODB_URL)
   .then(() => {
