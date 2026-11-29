@@ -77,7 +77,7 @@ app.use((err, _req, res, _next) => {
 const PORT = process.env.PORT || 10000;
 
 mongoose.connect(process.env.MONGODB_URL)
-++s  .then(() => {
+  .then(() => {
     console.log('Connected to MongoDB');
     app.listen(PORT, () => console.log('Server listening on port', PORT));
   })
