@@ -19,29 +19,48 @@ for (const envVar of requiredEnvVars) {
 
 const app = express();
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
+// ── CORS FIRST — before body parsers and routes ────────────────
 const allowedOrigins = [
   'http://localhost:3000',
+  'http://localhost:5173',
   process.env.CLIENT_URL,
 ].filter(Boolean);
 
-app.use(cors({
-  origin: (origin, cb) => {
-    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-    cb(new Error('Not allowed by CORS'));
+console.log('CORS allowed origins:', allowedOrigins);
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    // Log so you can see exactly what origin hit the backend
+    console.log('CORS blocked origin:', origin);
+    // Return false (not an Error) so preflight still returns headers
+    return callback(null, false);
   },
   credentials: true,
-}));
+  optionsSuccessStatus: 200,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
 
+// Explicit preflight handler — responds to OPTIONS before anything else
+app.options('*', cors(corsOptions));
+app.use(cors(corsOptions));
+
+// ── Body parsers AFTER CORS ────────────────────────────────────
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Log the origin on every request (helps diagnose CORS issues)
 app.use((req, _res, next) => {
-  console.log(`${new Date().toISOString()} - ${req.method} ${req.originalUrl}`);
+  console.log(
+    `${new Date().toISOString()} - ${req.method} ${req.originalUrl} - origin: ${req.headers.origin || 'none'}`
+  );
   next();
 });
 
 app.get('/api/test', (_req, res) => res.json({ message: 'Server is working!' }));
-app.get('/health', (_req, res) => res.json({ ok: true })); // for Render uptime pings
+app.get('/health', (_req, res) => res.json({ ok: true }));
 
 app.use('/api/users', userRoutes);
 app.use('/api/listings', listingRoutes);
@@ -55,10 +74,10 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-const PORT = process.env.PORT || 10000; // Render injects PORT
+const PORT = process.env.PORT || 10000;
 
 mongoose.connect(process.env.MONGODB_URL)
-  .then(() => {
+++s  .then(() => {
     console.log('Connected to MongoDB');
     app.listen(PORT, () => console.log('Server listening on port', PORT));
   })
